@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stufenstatus</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Stufenstatus">
+<meta name="theme-color" content="#1a0d12">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%238b1a38'/%3E%3Ctext x='50' y='68' font-family='Arial Black' font-size='52' font-weight='900' fill='white' text-anchor='middle'%3ES%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --font-display: 'Cinzel', serif;
+  --font-body:    'Inter', sans-serif;
+  --bg:              #1a0d12;
+  --surface:         rgba(180,80,100,0.08);
+  --surface-2:       rgba(180,80,100,0.13);
+  --border:          rgba(220,150,165,0.14);
+  --border-glow:     rgba(220,150,165,0.35);
+  --text:            #f5e8ec;
+  --text-muted:      #c4929f;
+  --text-faint:      #7a4d57;
+  --rose:            #e8a0b0;
+  --rose-bright:     #f4c0cc;
+  --rose-glow:       rgba(232,160,176,0.22);
+  --rose-bar:        linear-gradient(90deg,#c9607a,#e8a0b0,#f4c0cc,#e8a0b0,#c9607a);
+  --ergo:            #8b1a38;
+  --ergo-mid:        #a82248;
+  --ergo-light:      #c94068;
+  --lavender:        #c4afd4;
+  --lavender-glow:   rgba(196,175,212,0.18);
+  --mint:            #9fd4c4;
+  --peach:           #e8c0a0;
+  --amber:           #d4a870;
+  --green:           #7dc496;
+  --green-glow:      rgba(125,196,150,0.20);
+  --red:             #e08090;
+  --panel-blur:      20px;
+  --r:               12px;
+  --r-sm:            8px;
+  --transition:      200ms cubic-bezier(0.16,1,0.3,1);
+}
+*, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
+html { -webkit-font-smoothing:antialiased; }
+body {
+  min-height:100dvh; font-family:var(--font-body); font-size:14px;
+  color:var(--text); background:var(--bg);
+  background-image:
+    radial-gradient(ellipse 70% 50% at 15% 0%, rgba(139,26,56,0.18) 0%, transparent 65%),
+    radial-gradient(ellipse 55% 45% at 85% 100%, rgba(196,175,212,0.10) 0%, transparent 65%),
+    radial-gradient(ellipse 40% 35% at 50% 50%, rgba(159,212,196,0.05) 0%, transparent 70%);
+  overflow-x:hidden;
+}
+#stars { position:fixed; inset:0; pointer-events:none; z-index:0; overflow:hidden; }
+.star {
+  position:absolute; border-radius:50%;
+  animation:twinkle var(--dur,3s) ease-in-out infinite;
+  animation-delay:var(--delay,0s);
+}
+@keyframes twinkle { 0%,100%{opacity:0.07;transform:scale(1)} 50%{opacity:0.45;transform:scale(1.5)} }
+
+.app {
+  position:relative; z-index:1; max-width:1100px; margin:0 auto;
+  padding:24px 20px 48px;
+  display:grid; grid-template-columns:340px 1fr; gap:18px;
+  grid-template-areas:"header header" "profile quests" "xpbar quests" "calc quests";
+}
+@media(max-width:760px){ .app{grid-template-columns:1fr;grid-template-areas:"header""profile""xpbar""quests""calc";} }
+
+.panel {
+  background:var(--surface); backdrop-filter:blur(var(--panel-blur));
+  border:1px solid var(--border); border-radius:var(--r);
+  padding:20px; position:relative; overflow:hidden;
+}
+.panel::before {
+  content:''; position:absolute; inset:0; border-radius:var(--r);
+  background:linear-gradient(135deg,rgba(255,255,255,0.04) 0%,transparent 55%);
+  pointer-events:none;
+}
+.panel-rose { border-color:var(--border-glow); box-shadow:0 0 28px var(--rose-glow),inset 0 0 28px rgba(232,160,176,0.03); }
+.panel-lavender { border-color:rgba(196,175,212,0.28); box-shadow:0 0 20px var(--lavender-glow),inset 0 0 20px rgba(196,175,212,0.02); }
+
+.header { grid-area:header; }
+.header-inner { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; }
+.logo { display:flex; align-items:center; gap:14px; }
+.logo-text h1 { font-family:var(--font-display); font-size:22px; font-weight:700; letter-spacing:.05em; color:var(--rose-bright); text-shadow:0 0 24px var(--rose-glow); }
+.logo-text p { font-size:11px; color:var(--text-muted); letter-spacing:.12em; text-transform:uppercase; margin-top:2px; }
+.header-date { font-size:12px; color:var(--text-muted); letter-spacing:.06em; }
+.divider { height:1px; background:linear-gradient(90deg,transparent,var(--border),transparent); margin:16px 0; }
+
+.profile { grid-area:profile; }
+.char-row { display:flex; align-items:center; gap:16px; }
+.char-avatar { width:64px; height:64px; border-radius:50%; background:conic-gradient(var(--rose) 0deg,var(--lavender) 180deg,var(--rose) 360deg); display:flex; align-items:center; justify-content:center; flex-shrink:0; box-shadow:0 0 22px var(--rose-glow); }
+.char-avatar-inner { width:56px; height:56px; border-radius:50%; background:#1e0f16; display:flex; align-items:center; justify-content:center; font-family:var(--font-display); font-size:22px; color:var(--rose-bright); font-weight:700; }
+.char-info h2 { font-family:var(--font-display); font-size:17px; font-weight:600; color:var(--text); }
+.char-info .char-class { font-size:11px; color:var(--lavender); letter-spacing:.12em; text-transform:uppercase; margin-top:3px; }
+.stats-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:16px; }
+.stat-box { background:var(--surface-2); border:1px solid var(--border); border-radius:var(--r-sm); padding:10px 12px; text-align:center; }
+.stat-box .stat-label { font-size:10px; color:var(--text-muted); letter-spacing:.10em; text-transform:uppercase; }
+.stat-box .stat-val { font-family:var(--font-display); font-size:20px; font-weight:600; margin-top:4px; font-variant-numeric:tabular-nums lining-nums; }
+.stat-box.rose  .stat-val { color:var(--rose-bright); text-shadow:0 0 12px var(--rose-glow); }
+.stat-box.lav   .stat-val { color:var(--lavender); }
+.stat-box.mint  .stat-val { color:var(--mint); }
+.stat-box.peach .stat-val { color:var(--peach); }
+
+.xpbar { grid-area:xpbar; }
+.xp-track { height:18px; border-radius:100px; background:rgba(255,255,255,0.05); border:1px solid var(--border); overflow:hidden; position:relative; }
+.xp-fill { height:100%; border-radius:100px; background:var(--rose-bar); background-size:300% 100%; animation:shimmer 3s linear infinite; transition:width 0.35s cubic-bezier(0.16,1,0.3,1); position:relative; box-shadow:0 0 14px rgba(232,160,176,0.5); }
+.xp-fill::after { content:''; position:absolute; right:0; top:0; bottom:0; width:4px; background:rgba(255,255,255,0.55); border-radius:100px; filter:blur(2px); }
+@keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:0% 0} }
+.xp-numbers { font-size:13px; color:var(--rose); font-variant-numeric:tabular-nums; font-weight:600; }
+.xp-milestone { font-size:10px; color:var(--text-faint); }
+.level-ring { width:72px; height:72px; border-radius:50%; position:relative; display:flex; align-items:center; justify-content:center; }
+.level-ring svg { position:absolute; inset:0; width:72px; height:72px; }
+.level-ring .ring-text { font-family:var(--font-display); font-size:22px; font-weight:700; color:var(--rose-bright); text-shadow:0 0 16px var(--rose-glow); position:relative; z-index:1; }
+
+/* FORTSCHRITTS-LEGENDE */
+.progress-legend {
+  display:flex; align-items:center; justify-content:space-between;
+  font-size:11px; color:var(--text-muted); margin-top:6px; padding:0 2px;
+}
+.progress-legend .leg-val { font-variant-numeric:tabular-nums; font-weight:600; }
+.progress-legend .leg-val.cur { color:var(--rose-bright); }
+.progress-legend .leg-val.next { color:var(--text-muted); }
+
+.quests { grid-area:quests; display:flex; flex-direction:column; }
+.quests-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; flex-wrap:wrap; gap:8px; }
+.section-title { font-family:var(--font-display); font-size:13px; font-weight:600; color:var(--rose); letter-spacing:.08em; text-transform:uppercase; display:flex; align-items:center; gap:8px; }
+.section-title .dot { width:6px; height:6px; border-radius:50%; background:var(--rose); box-shadow:0 0 8px var(--rose); }
+.quest-badge { font-size:11px; padding:2px 10px; border-radius:100px; background:rgba(232,160,176,0.12); border:1px solid rgba(232,160,176,0.25); color:var(--rose); }
+.quest-list { display:flex; flex-direction:column; gap:10px; flex:1; }
+.quest-item { background:var(--surface-2); border:1px solid var(--border); border-radius:var(--r-sm); padding:14px 16px; display:grid; grid-template-columns:1fr auto; gap:8px; align-items:start; transition:border-color var(--transition),background var(--transition); cursor:pointer; position:relative; overflow:hidden; }
+.quest-item::before { content:''; position:absolute; left:0; top:0; bottom:0; width:3px; background:var(--border); transition:background var(--transition); border-radius:3px 0 0 3px; }
+.quest-item:hover { border-color:rgba(232,160,176,0.28); background:rgba(232,160,176,0.07); }
+.quest-item:hover::before { background:var(--rose); box-shadow:0 0 8px var(--rose-glow); }
+.quest-item.completed { opacity:0.5; }
+.quest-item.completed::before { background:var(--green); }
+.quest-item.completed .quest-name { text-decoration:line-through; color:var(--text-muted); }
+.quest-name { font-size:14px; font-weight:500; margin-bottom:4px; }
+.quest-meta { font-size:11px; color:var(--text-muted); display:flex; gap:8px; flex-wrap:wrap; }
+.quest-meta .tag { padding:1px 7px; border-radius:100px; background:rgba(196,175,212,0.10); border:1px solid rgba(196,175,212,0.22); color:var(--lavender); font-size:10px; }
+.quest-meta .tag.urgent { background:rgba(224,128,144,0.12); border-color:rgba(224,128,144,0.28); color:var(--red); }
+.quest-exp .exp-val { font-family:var(--font-display); font-size:15px; font-weight:600; color:var(--rose-bright); font-variant-numeric:tabular-nums; }
+.quest-exp .exp-unit { font-size:10px; color:var(--text-muted); margin-top:1px; text-align:right; }
+.quest-check { display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; border-radius:4px; border:1px solid var(--border); background:transparent; cursor:pointer; transition:all var(--transition); color:transparent; font-size:13px; margin-top:2px; }
+.quest-check:hover { border-color:var(--green); }
+.quest-item.completed .quest-check { background:rgba(125,196,150,0.2); border-color:var(--green); color:var(--green); }
+.add-quest-btn { width:100%; padding:10px; border-radius:var(--r-sm); background:transparent; border:1px dashed rgba(255,255,255,0.12); color:var(--text-muted); font-family:var(--font-body); font-size:13px; cursor:pointer; transition:all var(--transition); margin-top:12px; display:flex; align-items:center; justify-content:center; gap:6px; }
+.add-quest-btn:hover { border-color:var(--rose); color:var(--rose); background:var(--rose-glow); }
+
+.modal-overlay { position:fixed; inset:0; background:rgba(10,4,8,0.80); backdrop-filter:blur(6px); z-index:100; display:flex; align-items:center; justify-content:center; opacity:0; pointer-events:none; transition:opacity var(--transition); }
+.modal-overlay.open { opacity:1; pointer-events:all; }
+.modal { background:#1e0f16; border:1px solid var(--border-glow); border-radius:var(--r); padding:28px; width:min(460px,90vw); box-shadow:0 24px 60px rgba(0,0,0,0.7); transform:translateY(14px); transition:transform var(--transition); }
+.modal-overlay.open .modal { transform:translateY(0); }
+.modal h3 { font-family:var(--font-display); font-size:16px; color:var(--rose-bright); margin-bottom:20px; }
+.form-row { margin-bottom:14px; }
+.form-row label { display:block; font-size:11px; color:var(--text-muted); letter-spacing:.10em; text-transform:uppercase; margin-bottom:6px; }
+.form-row input,.form-row select { width:100%; padding:9px 12px; background:rgba(255,255,255,0.05); border:1px solid var(--border); border-radius:var(--r-sm); color:var(--text); font-family:var(--font-body); font-size:14px; outline:none; transition:border-color var(--transition); }
+.form-row input:focus,.form-row select:focus { border-color:var(--rose); }
+.form-row select option { background:#1e0f16; color:var(--text); }
+.modal-buttons { display:flex; gap:10px; margin-top:20px; }
+.btn-primary { flex:1; padding:10px; border-radius:var(--r-sm); background:linear-gradient(135deg,var(--ergo-mid),var(--ergo-light)); border:none; color:#fff; font-weight:600; font-size:14px; cursor:pointer; transition:all var(--transition); }
+.btn-primary:hover { filter:brightness(1.12); box-shadow:0 0 16px rgba(201,64,104,0.4); }
+.btn-secondary { padding:10px 18px; border-radius:var(--r-sm); background:transparent; border:1px solid var(--border); color:var(--text-muted); cursor:pointer; font-size:14px; transition:all var(--transition); }
+.btn-secondary:hover { border-color:var(--text-muted); color:var(--text); }
+
+.calc { grid-area:calc; }
+.calc-row { display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid rgba(255,255,255,0.05); font-size:13px; }
+.calc-row:last-of-type { border-bottom:none; }
+.calc-label { color:var(--text-muted); }
+.calc-val { font-weight:600; font-variant-numeric:tabular-nums; }
+.calc-total-row { margin-top:12px; padding:12px 14px; border-radius:var(--r-sm); background:var(--rose-glow); border:1px solid rgba(232,160,176,0.22); display:flex; justify-content:space-between; align-items:center; }
+.calc-total-label { font-family:var(--font-display); font-size:12px; color:var(--rose); letter-spacing:.05em; }
+.calc-total-val { font-family:var(--font-display); font-size:20px; color:var(--rose-bright); font-variant-numeric:tabular-nums; }
+.lvl-up-indicator { margin-top:10px; text-align:center; padding:10px; border-radius:var(--r-sm); font-size:13px; font-weight:600; transition:all var(--transition); }
+.lvl-up-indicator.yes { background:rgba(125,196,150,0.13); border:1px solid rgba(125,196,150,0.28); color:var(--green); animation:pulse-green 2s ease-in-out infinite; }
+.lvl-up-indicator.no  { background:rgba(224,128,144,0.08); border:1px solid rgba(224,128,144,0.18); color:var(--red); }
+@keyframes pulse-green { 0%,100%{box-shadow:0 0 0 rgba(125,196,150,0)} 50%{box-shadow:0 0 16px rgba(125,196,150,0.22)} }
+
+.quest-delete {
+  display:inline-flex; align-items:center; justify-content:center;
+  width:20px; height:20px; border-radius:4px;
+  border:1px solid rgba(224,128,144,0.25); background:transparent;
+  cursor:pointer; transition:all var(--transition);
+  color:var(--text-faint); font-size:11px;
+}
+.quest-delete:hover { border-color:var(--red); color:var(--red); background:rgba(224,128,144,0.10); }
+</style>
+</head>
+<body>
+<div id="stars"></div>
+<div class="app">
+
+  <!-- HEADER -->
+  <div class="header panel panel-rose">
+    <div class="header-inner">
+      <div class="logo">
+        <svg width="118" height="42" viewBox="0 0 118 42" fill="none" xmlns="http://www.w3.org/2000/svg"
+          aria-label="ERGO Pro" style="filter:drop-shadow(0 0 8px rgba(139,26,56,0.5));flex-shrink:0;">
+          <rect width="75" height="42" rx="4" fill="#8b1a38"/>
+          <text x="7" y="29" font-family="Arial Black, Arial, sans-serif" font-size="21" font-weight="900" fill="white" letter-spacing="1.5">ERGO</text>
+          <rect x="78" width="40" height="42" rx="4" fill="#5a0f22"/>
+          <text x="83" y="29" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="700" fill="white" letter-spacing="0.5">Pro</text>
+        </svg>
+        <div class="logo-text">
+          <h1>STUFENSTATUS</h1>
+          
+        </div>
+      </div>
+      <div class="header-date" id="currentDate"></div>
+    </div>
+  </div>
+
+  <!-- PROFILE -->
+  <div class="profile panel">
+    <div class="char-row">
+      <div class="char-avatar"><div class="char-avatar-inner">AT</div></div>
+      <div class="char-info">
+        <h2>Anh Tuan Le</h2>
+        <div class="char-class" id="charClass">Stufe 3 · Hauptrepräsentant</div>
+      </div>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-box rose"><div class="stat-label">Gesamteinheiten</div><div class="stat-val" id="statTotal">0</div></div>
+      <div class="stat-box lav"><div class="stat-label">Offene Potentiale</div><div class="stat-val" id="statActive">0</div></div>
+      <div class="stat-box mint"><div class="stat-label">Abgeschlossen</div><div class="stat-val" id="statDone">0</div></div>
+      <div class="stat-box peach"><div class="stat-label">Offene Einheiten</div><div class="stat-val" id="statPending">0</div></div>
+    </div>
+  </div>
+
+  <!-- STUFEN STATUS -->
+  <div class="xpbar panel panel-rose">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+      <div class="section-title" style="font-size:13px;"><span class="dot"></span> Stufen · Status</div>
+      <div class="xp-numbers" id="xpNumbers">0 / 9.000 Einh.</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:14px;">
+      <div class="level-ring">
+        <svg viewBox="0 0 72 72" fill="none">
+          <circle cx="36" cy="36" r="32" stroke="rgba(255,255,255,0.06)" stroke-width="4"/>
+          <circle id="ringProgress" cx="36" cy="36" r="32" stroke="#e8a0b0" stroke-width="4"
+            stroke-linecap="round" stroke-dasharray="201" stroke-dashoffset="201"
+            style="transform:rotate(-90deg);transform-origin:50% 50%;transition:stroke-dashoffset 0.35s cubic-bezier(0.16,1,0.3,1);filter:drop-shadow(0 0 6px rgba(232,160,176,0.7))"/>
+        </svg>
+        <div class="ring-text" id="levelNum">3</div>
+      </div>
+      <div>
+        <div style="font-size:15px;font-family:var(--font-display);color:var(--rose-bright);font-weight:600;" id="levelTitle">Hauptrepräsentant</div>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:4px;" id="levelSubtitle">Stufe 3 von 6</div>
+      </div>
+    </div>
+    <!-- XP TRACK mit Beschriftung darunter -->
+    <div class="xp-track"><div class="xp-fill" id="xpFill" style="width:0%"></div></div>
+    <!-- Fortschritts-Legende: zeigt genau Einheiten im aktuellen Stufenbereich -->
+    <div class="progress-legend">
+      <span>Stufe <span id="lvlCur">3</span></span>
+      <span class="leg-val" id="xpPercent" style="color:var(--rose)">0%</span>
+      <span>Stufe <span id="lvlNext">4</span></span>
+    </div>
+    <div style="font-size:12px;color:var(--text-muted);text-align:center;margin-top:8px;">
+      Noch <span style="color:var(--peach);font-weight:600;font-variant-numeric:tabular-nums;" id="xpMissing">9.000</span> Einheiten bis zur nächsten Stufe
+    </div>
+  </div>
+
+  <!-- QUESTS -->
+  <div class="quests panel panel-lavender">
+    <div class="quests-header">
+      <div class="section-title"><span class="dot"></span> Offene Potentiale</div>
+      <div class="quest-badge" id="questCountBadge">0 Quests</div>
+    </div>
+    <div class="quest-list" id="questList"></div>
+    <button class="add-quest-btn" id="addQuestBtn">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Neue Quest hinzufügen
+    </button>
+  </div>
+
+  <!-- KALKULATION -->
+  <div class="calc panel">
+    <div class="section-title" style="margin-bottom:14px;">
+      <span class="dot" style="background:var(--lavender);box-shadow:0 0 8px var(--lavender);"></span>
+      Quest-Kalkulation
+    </div>
+    <div id="calcRows"></div>
+    <div class="divider"></div>
+    <div class="calc-total-row">
+      <span class="calc-total-label">Gesamt Einheiten (offen)</span>
+      <span class="calc-total-val" id="calcTotal">0</span>
+    </div>
+    <div class="lvl-up-indicator" id="lvlUpIndicator">—</div>
+  </div>
+
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h3>⚔ Neue Kundenberatung</h3>
+    <div class="form-row"><label>Kundenname / Quest-Titel</label><input type="text" id="inputName" placeholder="z.B. Müller GmbH – PKV Beratung"></div>
+    <div class="form-row"><label>Erwartete Einheiten (Kundenumsatz)</label><input type="number" id="inputExp" placeholder="z.B. 850" min="0"></div>
+    <div class="form-row"><label>Status</label><select id="inputStatus"><option value="normal">Offen</option><option value="urgent">Dringend</option></select></div>
+    <div class="form-row"><label>Kategorie</label><select id="inputCat"><option value="PKV">PKV</option><option value="GKV">GKV</option><option value="Lebensversicherung">Lebensversicherung</option><option value="KFZ">KFZ</option><option value="Gewerbe">Gewerbe</option><option value="Sonstiges">Sonstiges</option></select></div>
+    <div class="modal-buttons"><button class="btn-secondary" id="cancelBtn">Abbrechen</button><button class="btn-primary" id="saveBtn">Quest starten</button></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const c=document.getElementById('stars');
+  const cols=['rgba(232,160,176,0.6)','rgba(196,175,212,0.5)','rgba(159,212,196,0.4)','rgba(232,192,160,0.4)','rgba(255,255,255,0.5)'];
+  for(let i=0;i<70;i++){
+    const s=document.createElement('div'); s.className='star';
+    const sz=(Math.random()*2.5+0.5)+'px';
+    s.style.cssText=`width:${sz};height:${sz};left:${Math.random()*100}%;top:${Math.random()*100}%;background:${cols[Math.floor(Math.random()*cols.length)]};--dur:${(Math.random()*5+2).toFixed(1)}s;--delay:${(Math.random()*6).toFixed(1)}s;`;
+    c.appendChild(s);
+  }
+})();
+
+// Stufen-Definition
+// Stufe 3 ist der feste Startpunkt.
+// Die Bar zeigt 0 → threshold der aktuellen Stufe (absolut ab 0).
+// Beispiel Stufe 3: Bar geht von 0 bis 9000.
+//   0 abgeschlossen → 0%
+//   4500 abgeschlossen → 50%
+//   9000 abgeschlossen → 100% → Aufstieg zu Stufe 4
+const LEVELS = [
+  { stufe:1, name:"Repräsentant",           threshold:1000  },
+  { stufe:2, name:"Leitender Repräsentant", threshold:3500  },
+  { stufe:3, name:"Hauptrepräsentant",      threshold:9000  },
+  { stufe:4, name:"Chefrepräsentant",       threshold:25000 },
+  { stufe:5, name:"Direktionsrepräsentant", threshold:60000 },
+  { stufe:6, name:"Direktionsrepräsentant", threshold:null  },
+];
+const START_IDX = 2; // Stufe 3
+
+// LocalStorage: Daten laden
+function loadData() {
+  try {
+    const saved = localStorage.getItem('stufenstatus_quests');
+    if (saved) return JSON.parse(saved);
+  } catch(e) {}
+  return [];
+}
+function saveData() {
+  try {
+    localStorage.setItem('stufenstatus_quests', JSON.stringify(quests));
+    localStorage.setItem('stufenstatus_nextid', nextId);
+  } catch(e) {}
+}
+function loadNextId() {
+  try {
+    const n = localStorage.getItem('stufenstatus_nextid');
+    return n ? parseInt(n) : 1;
+  } catch(e) { return 1; }
+}
+
+let quests = loadData();
+let nextId = loadNextId();
+
+document.getElementById('currentDate').textContent =
+  new Date().toLocaleDateString('de-DE',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+
+function fmt(n){ return n.toLocaleString('de-DE'); }
+
+// Berechnet den aktuellen Stufenindex basierend auf abgeschlossenen Einheiten.
+// Niemals unter START_IDX (Stufe 3).
+// Logik: Jede Stufe hat einen threshold. Sobald abgeschlossene Einheiten >= threshold → nächste Stufe.
+function getLevelIdx(completedUnits) {
+  // Stufe bleibt 3 bis 9000 Einheiten erreicht, dann Stufe 4, usw.
+  let idx = START_IDX;
+  for (let i = START_IDX; i < LEVELS.length - 1; i++) {
+    if (completedUnits >= LEVELS[i].threshold) {
+      idx = i + 1;
+    } else {
+      break;
+    }
+  }
+  return idx;
+}
+
+function render() {
+  const doneQ    = quests.filter(q=>q.done);
+  const openQ    = quests.filter(q=>!q.done);
+  const done     = doneQ.reduce((s,q)=>s+q.exp, 0); // abgeschlossene Einheiten
+  const pending  = openQ.reduce((s,q)=>s+q.exp, 0); // offene Einheiten
+  const after    = done + pending;
+
+  const lvlIdx   = getLevelIdx(done);
+  const lvl      = LEVELS[lvlIdx];
+  const isMax    = lvlIdx === LEVELS.length - 1;
+
+  // Bar: 0 → lvl.threshold (absolut, ab 0 gezählt)
+  // Person startet bei Stufe 3 mit 0 Einheiten und muss bis 9000 kommen.
+  let pct = 0;
+  let missing = 0;
+  if (isMax) {
+    pct = 100;
+  } else {
+    pct = Math.min(100, (done / lvl.threshold) * 100);
+    missing = Math.max(0, lvl.threshold - done);
+  }
+
+  // Stats
+  document.getElementById('statTotal').textContent   = fmt(done);
+  document.getElementById('statActive').textContent  = openQ.length;
+  document.getElementById('statDone').textContent    = doneQ.length;
+  document.getElementById('statPending').textContent = fmt(pending);
+  document.getElementById('charClass').textContent   = 'Stufe '+lvl.stufe+' · '+lvl.name;
+
+  // Ring + Bar
+  document.getElementById('levelNum').textContent      = lvl.stufe;
+  document.getElementById('levelTitle').textContent    = lvl.name;
+  document.getElementById('levelSubtitle').textContent = 'Stufe '+lvl.stufe+' von 6';
+  document.getElementById('xpNumbers').textContent     = fmt(done)+' / '+(isMax?'∞':fmt(lvl.threshold))+' Einh.';
+  document.getElementById('xpFill').style.width        = pct.toFixed(2)+'%';
+  document.getElementById('xpPercent').textContent     = Math.round(pct)+'%';
+  document.getElementById('lvlCur').textContent        = lvl.stufe;
+  document.getElementById('lvlNext').textContent       = isMax ? '—' : (lvlIdx+2);
+  document.getElementById('xpMissing').textContent     = isMax ? '—' : fmt(missing);
+
+  // Ring Offset
+  const circ = 2*Math.PI*32;
+  document.getElementById('ringProgress').style.strokeDashoffset = circ*(1 - pct/100);
+
+  // Quest-Liste
+  const list = document.getElementById('questList');
+  list.innerHTML='';
+  quests.forEach(q=>{
+    const el=document.createElement('div');
+    el.className='quest-item'+(q.done?' completed':'');
+    el.innerHTML=`
+      <div>
+        <div class="quest-name">${q.name}</div>
+        <div class="quest-meta">
+          <span class="tag ${q.status==='urgent'?'urgent':''}">
+            ${q.status==='urgent'?'⚡ Dringend':q.cat}
+          </span>
+          ${q.status==='urgent'?`<span class="tag">${q.cat}</span>`:''}
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
+        <div class="quest-exp">
+          <div class="exp-val">${fmt(q.exp)}</div>
+          <div class="exp-unit">Einheiten</div>
+        </div>
+        <button class="quest-check" data-id="${q.id}">${q.done?'✓':''}</button>
+        <button class="quest-delete" data-id="${q.id}" title="Löschen">✕</button>
+      </div>`;
+    list.appendChild(el);
+  });
+  document.querySelectorAll('.quest-check').forEach(btn=>{
+    btn.addEventListener('click',e=>{
+      e.stopPropagation();
+      const q=quests.find(q=>q.id===parseInt(btn.dataset.id));
+      if(q){ q.done=!q.done; saveData(); render(); }
+    });
+  });
+  document.querySelectorAll('.quest-delete').forEach(btn=>{
+    btn.addEventListener('click',e=>{
+      e.stopPropagation();
+      const id=parseInt(btn.dataset.id);
+      quests=quests.filter(q=>q.id!==id);
+      saveData(); render();
+    });
+  });
+  document.getElementById('questCountBadge').textContent=quests.length+' Quests';
+
+  // Kalkulation
+  const calcRows=document.getElementById('calcRows');
+  calcRows.innerHTML='';
+  openQ.slice(0,5).forEach(q=>{
+    const r=document.createElement('div'); r.className='calc-row';
+    r.innerHTML=`<span class="calc-label">${q.name.length>28?q.name.slice(0,28)+'…':q.name}</span><span class="calc-val" style="color:var(--rose)">${fmt(q.exp)} Einh.</span>`;
+    calcRows.appendChild(r);
+  });
+  if(openQ.length>5){
+    const r=document.createElement('div'); r.className='calc-row';
+    r.innerHTML=`<span class="calc-label">+${openQ.length-5} weitere…</span><span class="calc-val" style="color:var(--text-muted)">${fmt(openQ.slice(5).reduce((s,q)=>s+q.exp,0))} Einh.</span>`;
+    calcRows.appendChild(r);
+  }
+  document.getElementById('calcTotal').textContent=fmt(pending)+' Einh.';
+
+  const ind=document.getElementById('lvlUpIndicator');
+  if(openQ.length===0){
+    ind.className='lvl-up-indicator';
+    ind.style.cssText='background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);color:var(--text-muted)';
+    ind.textContent='Keine offenen Quests vorhanden';
+  } else if(isMax){
+    ind.className='lvl-up-indicator yes'; ind.textContent='🏆 Maximale Stufe erreicht!';
+  } else {
+    const afterPct = Math.min(100,(after/lvl.threshold)*100);
+    if(afterPct>=100){
+      ind.className='lvl-up-indicator yes';
+      ind.textContent=`🎉 Aufstieg möglich! → Stufe ${lvlIdx+2}: ${LEVELS[lvlIdx+1].name}`;
+    } else {
+      ind.className='lvl-up-indicator no';
+      ind.textContent=`Noch ${fmt(Math.max(0,lvl.threshold-after))} Einheiten bis Stufe ${lvlIdx+2} fehlen`;
+    }
+  }
+}
+
+const overlay=document.getElementById('modalOverlay');
+document.getElementById('addQuestBtn').onclick=()=>{ overlay.classList.add('open'); document.getElementById('inputName').focus(); };
+document.getElementById('cancelBtn').onclick=()=>overlay.classList.remove('open');
+overlay.addEventListener('click',e=>{ if(e.target===overlay) overlay.classList.remove('open'); });
+document.getElementById('saveBtn').onclick=()=>{
+  const name=document.getElementById('inputName').value.trim();
+  const exp=parseInt(document.getElementById('inputExp').value)||0;
+  const status=document.getElementById('inputStatus').value;
+  const cat=document.getElementById('inputCat').value;
+  if(!name||!exp){ document.getElementById('inputName').focus(); return; }
+  quests.push({id:nextId++,name,exp,cat,status,done:false});
+  saveData();
+  overlay.classList.remove('open');
+  document.getElementById('inputName').value='';
+  document.getElementById('inputExp').value='';
+  render();
+};
+document.getElementById('inputExp').addEventListener('keydown',e=>{ if(e.key==='Enter') document.getElementById('saveBtn').click(); });
+
+render();
+</script>
+</body>
+</html>
